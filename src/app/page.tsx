@@ -112,12 +112,20 @@ function analyzeText(input: string) {
   const vocabulary = Object.entries(definitions)
     .filter(([term]) => new RegExp("\\b" + term + "\\b", "i").test(input))
     .slice(0, 8)
-    .map(([word, definition]) => ({ word, definition }));
+    .map(([word, definition]) => ({
+      word,
+      definition,
+      sourceSentence:
+        sentences.find((sentence) =>
+          new RegExp("\\b" + word + "\\b", "i").test(sentence)
+        ) ?? ""
+    }));
 
   if (vocabulary.length === 0) {
     vocabulary.push({
       word: "No verified glossary match",
-      definition: "This text does not contain a term from StudyBridge's built-in glossary. Check a trusted subject glossary for definitions."
+      definition: "This text does not contain a term from StudyBridge's built-in glossary. Check a trusted subject glossary for definitions.",
+      sourceSentence: ""
     });
   }
 
@@ -472,10 +480,16 @@ export default function Home() {
                   <p className="text-sm font-semibold text-[#287052]">04 · Vocabulary</p>
                   <h2 className="mt-2 text-xl font-bold">Words to know</h2>
                   <div className="mt-5 space-y-4">
-                    {study.vocabulary.map(({ word, definition }) => (
+                    {study.vocabulary.map(({ word, definition, sourceSentence }) => (
                       <div key={word} className="border-b border-current/10 pb-3 last:border-0">
                         <h3 className="font-semibold capitalize">{word}</h3>
                         <p className="mt-1 text-sm leading-6 opacity-70">{definition}</p>
+                        {sourceSentence && (
+                          <p className="mt-2 rounded-lg bg-current/[0.04] p-3 text-xs leading-5 opacity-80">
+                            <span className="font-semibold">Original context: </span>
+                            &ldquo;{sourceSentence}&rdquo;
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>
