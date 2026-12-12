@@ -4,6 +4,7 @@ import { useState } from "react";
 
 type Quiz = {
   sentence: string;
+  sourceSentence: string;
   answer: string;
   choices: string[];
 };
@@ -149,6 +150,7 @@ function analyzeText(input: string) {
             "_____"
           ),
           answer,
+          sourceSentence: sentence,
           choices: choices.sort((a, b) => a.localeCompare(b))
         };
         break;
@@ -169,6 +171,7 @@ export default function Home() {
   const [study, setStudy] = useState<ReturnType<typeof analyzeText> | null>(null);
   const [selected, setSelected] = useState("");
   const [revealed, setRevealed] = useState(false);
+  const [readingIndex, setReadingIndex] = useState(0);
   const [fontSize, setFontSize] = useState(17);
   const [spacing, setSpacing] = useState(1.8);
   const [highContrast, setHighContrast] = useState(false);
@@ -179,6 +182,7 @@ export default function Home() {
     setStudy(null);
     setSelected("");
     setRevealed(false);
+    setReadingIndex(0);
 
     if (input.trim().length < 80) {
       setError("Please enter at least 80 characters so we have enough material to work with.");
@@ -221,6 +225,7 @@ export default function Home() {
     setInput("");
     setSelected("");
     setRevealed(false);
+    setReadingIndex(0);
     setError("");
   }
 
@@ -382,19 +387,57 @@ export default function Home() {
                   <p className="mt-2 text-sm opacity-65">
                     These are original sentences from your text, separated to make reading and review easier.
                   </p>
-                  <div className="mt-5 space-y-4">
-                    {study.sentences.slice(0, 12).map((sentence, i) => (
-                      <div
-                        key={i}
-                        className="rounded-xl bg-current/[0.04] p-4"
-                        style={{ fontSize, lineHeight: spacing }}
+                  <div className="mt-5 rounded-2xl bg-current/[0.04] p-5">
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                      <span className="text-sm font-semibold text-[#287052]">
+                        Focus reading
+                      </span>
+                      <span className="text-sm opacity-65" aria-live="polite">
+                        Sentence {readingIndex + 1} of {Math.min(study.sentences.length, 12)}
+                      </span>
+                    </div>
+
+                    <div
+                      aria-live="polite"
+                      aria-atomic="true"
+                      className="min-h-32 rounded-xl border border-current/10 p-5"
+                    >
+                      <p
+                        className="mb-3 text-xs font-bold text-[#287052]"
+                        aria-hidden="true"
                       >
-                        <span className="mr-2 text-xs font-bold text-[#287052]">
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
-                        {sentence}
-                      </div>
-                    ))}
+                        {String(readingIndex + 1).padStart(2, "0")}
+                      </p>
+                      <p style={{ fontSize, lineHeight: spacing }}>
+                        {study.sentences.slice(0, 12)[readingIndex]}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setReadingIndex((current) => Math.max(0, current - 1))}
+                        disabled={readingIndex === 0}
+                        className="rounded-lg border border-current/20 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        Previous sentence
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReadingIndex((current) =>
+                            Math.min(Math.min(study.sentences.length, 12) - 1, current + 1)
+                          )
+                        }
+                        disabled={readingIndex >= Math.min(study.sentences.length, 12) - 1}
+                        className="rounded-lg bg-[#287052] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        Next sentence
+                      </button>
+                    </div>
+                    <p className="mt-3 text-xs opacity-60">
+                      Move at your own pace. The original sentence is kept unchanged.
+                    </p>
                   </div>
                 </article>
 
@@ -458,10 +501,20 @@ export default function Home() {
                               ? "Correct! Well done."
                               : "Not quite. Let's review."}
                           </p>
-                          <p className="mt-2 text-sm leading-6">
-                            The term in the original sentence is{" "}
-                            <strong>{study.quiz.answer}</strong>. Return to the
-                            original material to review its context.
+                          <p className="mt-3 text-sm font-semibold">
+                            Original source sentence
+                          </p>
+                          <blockquote className="mt-2 rounded-xl bg-current/[0.05] p-4 text-sm leading-7">
+                            {study.quiz.sourceSentence}
+                          </blockquote>
+                          {definitions[study.quiz.answer] && (
+                            <p className="mt-3 text-sm leading-6">
+                              <span className="font-semibold">Glossary meaning: </span>
+                              {definitions[study.quiz.answer]}
+                            </p>
+                          )}
+                          <p className="mt-3 text-xs leading-5 opacity-65">
+                            Compare the answer with the original sentence to review the evidence.
                           </p>
                         </div>
                       )}
