@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type Quiz = {
   sentence: string;
@@ -176,6 +176,8 @@ export default function Home() {
   const [spacing, setSpacing] = useState(1.8);
   const [highContrast, setHighContrast] = useState(false);
   const [error, setError] = useState("");
+  const [speechStatus, setSpeechStatus] = useState<"idle" | "playing" | "paused">("idle");
+  const speechRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   function createGuide() {
     setError("");
@@ -204,23 +206,70 @@ export default function Home() {
     setStudy(result);
   }
 
+  function stopSpeech() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    speechRef.current = null;
+    setSpeechStatus("idle");
+  }
+
   function readAloud() {
     if (!study || !("speechSynthesis" in window)) {
       setError("Text-to-speech is not supported by this browser.");
       return;
     }
 
+    if (speechStatus === "paused") {
+      window.speechSynthesis.resume();
+      setSpeechStatus("playing");
+      return;
+    }
+
+    if (speechStatus === "playing") {
+      return;
+    }
+
+    const sentence = study.sentences.slice(0, 12)[readingIndex];
+
+    if (!sentence) {
+      return;
+    }
+
     window.speechSynthesis.cancel();
-    const speech = new SpeechSynthesisUtterance(
-      study.sentences.join(". ")
-    );
+
+    const speech = new SpeechSynthesisUtterance(sentence);
     speech.lang = "en-US";
     speech.rate = 0.9;
+
+    speech.onend = () => {
+      if (speechRef.current === speech) {
+        speechRef.current = null;
+        setSpeechStatus("idle");
+      }
+    };
+
+    speech.onerror = () => {
+      if (speechRef.current === speech) {
+        speechRef.current = null;
+        setSpeechStatus("idle");
+      }
+    };
+
+    speechRef.current = speech;
+    setSpeechStatus("playing");
     window.speechSynthesis.speak(speech);
   }
 
+  function pauseSpeech() {
+    if ("speechSynthesis" in window && speechStatus === "playing") {
+      window.speechSynthesis.pause();
+      setSpeechStatus("paused");
+    }
+  }
+
   function reset() {
-    window.speechSynthesis?.cancel();
+    stopSpeech();
     setStudy(null);
     setInput("");
     setSelected("");
@@ -370,13 +419,7 @@ export default function Home() {
                 >
                   {highContrast ? "Standard contrast" : "High contrast"}
                 </button>
-                <button
-                  onClick={readAloud}
-                  className="rounded-lg bg-[#287052] px-4 py-2 text-sm font-semibold text-white"
-                >
-                  ▶ Read aloud
-                </button>
-              </div>
+</div>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
@@ -416,7 +459,7 @@ export default function Home() {
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <button
                         type="button"
-                        onClick={() => setReadingIndex((current) => Math.max(0, current - 1))}
+                        onClick={() => { stopSpeech(); setReadingIndex((current) => Math.max(0, current - 1)); }}
                         disabled={readingIndex === 0}
                         className="rounded-lg border border-current/20 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-35"
                       >
@@ -437,7 +480,36 @@ export default function Home() {
                     </div>
                     <p className="mt-3 text-xs opacity-60">
                       Move at your own pace. The original sentence is kept unchanged.
-                    </p>
+                    </p>                    <div className="mt-4 flex flex-wrap gap-2" aria-label="Read aloud controls">
+                      {speechStatus === "playing" ? (
+                        <button
+                          type="button"
+                          onClick={pauseSpeech}
+                          className="rounded-lg bg-[#287052] px-4 py-2 text-sm font-semibold text-white"
+                        >
+                          Pause
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={readAloud}
+                          className="rounded-lg bg-[#287052] px-4 py-2 text-sm font-semibold text-white"
+                        >
+                          {speechStatus === "paused" ? "Resume" : "Read aloud"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={stopSpeech}
+                        disabled={speechStatus === "idle"}
+                        className="rounded-lg border border-current/20 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        Stop
+                      </button>
+                      <span className="self-center text-xs opacity-60" aria-live="polite">
+                        {speechStatus === "playing" ? "Reading this sentence..." : speechStatus === "paused" ? "Reading paused" : "Ready to read"}
+                      </span>
+                    </div>
                   </div>
                 </article>
 
