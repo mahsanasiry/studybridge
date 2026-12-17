@@ -474,9 +474,13 @@ export default function Home() {
                             }}
                             disabled={revealed}
                             className={`rounded-xl border p-3 text-left ${
-                              selected === choice
-                                ? "border-[#287052] bg-[#287052]/10"
-                                : "border-current/15"
+                              revealed && study.quiz && choice.toLowerCase() === study.quiz.answer.toLowerCase()
+                                ? "border-green-600 bg-green-500/15 text-green-800 dark:text-green-300"
+                                : revealed && selected === choice
+                                  ? "border-red-600 bg-red-500/15 text-red-800 dark:text-red-300"
+                                  : selected === choice
+                                    ? "border-blue-500 bg-blue-500/10"
+                                    : "border-current/15"
                             }`}
                           >
                             {choice}
